@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI-Assisted TypeScript Migration — A Comparison</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0f0e0c;
+    --paper: #f5f2eb;
+    --paper-warm: #ede9de;
+    --rule: #d4cfc4;
+    --accent: #c8401a;
+    --accent-cool: #2a4a7f;
+    --gold: #b8960a;
+    --pass: #1a6b3c;
+    --fail: #c8401a;
+    --code-bg: #1a1916;
+    --code-fg: #e8e4db;
+    --code-comment: #7a7568;
+    --code-keyword: #cf8d3a;
+    --code-type: #6aadcf;
+    --code-string: #8fbe6a;
+    --code-unknown: #d4785a;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* ── MASTHEAD ── */
+  .masthead {
+    border-bottom: 3px solid var(--ink);
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .masthead-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 2rem;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: stretch;
+  }
+
+  .masthead-left {
+    padding: 4rem 4rem 4rem 0;
+    border-right: 1px solid var(--rule);
+  }
+
+  .kicker {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 500;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .kicker::before {
+    content: '';
+    display: inline-block;
+    width: 2rem;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2.8rem, 5vw, 5rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin-bottom: 1.5rem;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .masthead-deck {
+    font-size: 1.1rem;
+    font-weight: 300;
+    color: #4a4540;
+    max-width: 520px;
+    line-height: 1.7;
+  }
+
+  .masthead-right {
+    padding: 4rem 0 4rem 4rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2.5rem;
+    min-width: 220px;
+  }
+
+  .stat-block {
+    text-align: right;
+  }
+  .stat-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 3rem;
+    line-height: 1;
+    color: var(--accent);
+    display: block;
+  }
+  .stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #7a7568;
+  }
+
+  /* ── STRIP NAV ── */
+  .strip-nav {
+    background: var(--ink);
+    color: var(--paper);
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .strip-nav::-webkit-scrollbar { display: none; }
+  .strip-nav a {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.9rem 1.75rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #9a9488;
+    text-decoration: none;
+    border-right: 1px solid #2a2824;
+    white-space: nowrap;
+    transition: color 0.15s, background 0.15s;
+    flex-shrink: 0;
+  }
+  .strip-nav a:hover { color: var(--paper); background: #1f1e1b; }
+  .strip-nav .dot {
+    width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+  }
+  .dot-neutral { background: #5a5650; }
+  .dot-bad { background: var(--fail); }
+  .dot-good { background: var(--pass); }
+
+  /* ── LAYOUT ── */
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 2rem;
+  }
+
+  /* ── SECTION HEADERS ── */
+  .section-header {
+    padding: 5rem 0 3rem;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 3rem;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
+    gap: 2rem;
+  }
+
+  .section-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 5rem;
+    color: var(--rule);
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+
+  .section-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.2rem;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+
+  .section-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 0.3rem 0.7rem;
+    border: 1px solid currentColor;
+    border-radius: 2px;
+  }
+  .tag-bad { color: var(--fail); }
+  .tag-good { color: var(--pass); }
+  .tag-neutral { color: #7a7568; }
+  .tag-info { color: var(--accent-cool); }
+
+  /* ── SCENARIO CONTEXT CARDS ── */
+  .context-bar {
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent-cool);
+    padding: 1.25rem 1.75rem;
+    margin-bottom: 2rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  .context-bar .cb-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-cool);
+    flex-shrink: 0;
+    padding-top: 0.1rem;
+  }
+  .context-bar p {
+    font-size: 0.9rem;
+    color: #4a4540;
+    line-height: 1.6;
+  }
+
+  /* ── CODE COMPARE ── */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border: 1px solid var(--rule);
+    margin-bottom: 2.5rem;
+    overflow: hidden;
+  }
+
+  .compare-pane {
+    display: flex;
+    flex-direction: column;
+  }
+  .compare-pane + .compare-pane {
+    border-left: 1px solid var(--rule);
+  }
+
+  .pane-label {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1.25rem;
+    border-bottom: 1px solid var(--rule);
+    background: var(--paper-warm);
+  }
+  .pane-label .pl-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  }
+  .pane-label .pl-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #6a6560;
+    flex: 1;
+  }
+  .pane-label .pl-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 2px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+  }
+  .badge-pass { background: #e8f5ee; color: var(--pass); }
+  .badge-fail { background: #fdf0ec; color: var(--fail); }
+
+  .code-scroll {
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: 480px;
+    background: var(--code-bg);
+    flex: 1;
+  }
+
+  pre {
+    padding: 1.5rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    line-height: 1.7;
+    color: var(--code-fg);
+    white-space: pre;
+    min-width: max-content;
+  }
+
+  .hl-comment { color: var(--code-comment); font-style: italic; }
+  .hl-keyword { color: var(--code-keyword); }
+  .hl-type { color: var(--code-type); }
+  .hl-string { color: var(--code-string); }
+  .hl-unknown { color: var(--code-unknown); font-weight: 500; }
+  .hl-todo { color: var(--code-unknown); font-style: italic; }
+  .hl-invented { background: rgba(200, 64, 26, 0.15); color: #e87a60; border-radius: 2px; }
+  .hl-safe { background: rgba(26, 107, 60, 0.15); color: #5aaa7a; border-radius: 2px; }
+  .hl-danger { background: rgba(200, 64, 26, 0.2); text-decoration: underline wavy var(--fail); }
+  .hl-added { color: var(--code-type); }
+
+  /* ── ANNOTATION CALLOUTS ── */
+  .annotations {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .annotation {
+    display: grid;
+    grid-template-columns: 2rem 1fr;
+    gap: 0.75rem;
+    align-items: start;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--rule);
+    font-size: 0.85rem;
+  }
+  .annotation:last-child { border-bottom: none; }
+  .ann-icon {
+    font-size: 1rem;
+    line-height: 1;
+    padding-top: 0.1rem;
+  }
+  .ann-text { color: #4a4540; line-height: 1.5; }
+  .ann-text strong { color: var(--ink); font-weight: 500; }
+  .ann-text code {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78em;
+    background: rgba(0,0,0,0.06);
+    padding: 0.1em 0.4em;
+    border-radius: 2px;
+  }
+
+  /* ── FULL REFUSAL BLOCK ── */
+  .refusal-display {
+    background: var(--code-bg);
+    border: 1px solid #3a3630;
+    padding: 2rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    line-height: 1.8;
+    color: var(--code-fg);
+    margin-bottom: 2.5rem;
+    position: relative;
+  }
+  .refusal-display::before {
+    content: 'OUTPUT';
+    position: absolute;
+    top: -0.55rem;
+    left: 1.5rem;
+    background: var(--code-bg);
+    padding: 0 0.5rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    color: #5a5650;
+  }
+  .ref-warn { color: #e8a060; font-weight: 500; }
+  .ref-reason { color: var(--code-unknown); }
+  .ref-rec { color: var(--code-type); }
+  .ref-label { color: #5a5650; font-size: 0.75em; }
+
+  .danger-output {
+    background: #1a1410;
+    border: 1px solid #3a2820;
+    padding: 2rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    line-height: 1.8;
+    color: var(--code-fg);
+    margin-bottom: 2.5rem;
+    position: relative;
+  }
+  .danger-output::before {
+    content: 'WITHOUT SKILL — OUTPUT';
+    position: absolute;
+    top: -0.55rem;
+    left: 1.5rem;
+    background: #1a1410;
+    padding: 0 0.5rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    color: var(--fail);
+  }
+
+  /* ── VERDICT ROW ── */
+  .verdict-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+    border: 1px solid var(--rule);
+    margin: 3rem 0;
+    overflow: hidden;
+  }
+  .verdict-cell {
+    padding: 2rem 1.75rem;
+    border-right: 1px solid var(--rule);
+  }
+  .verdict-cell:last-child { border-right: none; }
+  .vc-scenario {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #7a7568;
+    margin-bottom: 0.75rem;
+  }
+  .vc-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.1rem;
+    margin-bottom: 1rem;
+    line-height: 1.3;
+  }
+  .vc-scores {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .vc-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.82rem;
+  }
+  .vc-row-label { color: #6a6560; }
+  .vc-row-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 500;
+  }
+  .val-pass { color: var(--pass); }
+  .val-fail { color: var(--fail); }
+  .val-neutral { color: #7a7568; }
+
+  .verdict-bar {
+    height: 3px;
+    margin-top: 1.25rem;
+    border-radius: 2px;
+    background: var(--rule);
+    overflow: hidden;
+  }
+  .verdict-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 1s ease;
+  }
+
+  /* ── INSIGHT PULLQUOTE ── */
+  .pullquote {
+    border-top: 3px solid var(--ink);
+    border-bottom: 1px solid var(--rule);
+    padding: 3rem 0;
+    margin: 4rem 0;
+  }
+  .pullquote blockquote {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(1.5rem, 3vw, 2.2rem);
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    max-width: 780px;
+  }
+  .pullquote blockquote em { font-style: italic; color: var(--accent); }
+  .pullquote cite {
+    display: block;
+    margin-top: 1.25rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #7a7568;
+  }
+
+  /* ── HOW IT WORKS ── */
+  .how-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+    border: 1px solid var(--rule);
+    margin-bottom: 4rem;
+    overflow: hidden;
+  }
+  .how-cell {
+    padding: 2.5rem 2rem;
+    border-right: 1px solid var(--rule);
+    position: relative;
+  }
+  .how-cell:last-child { border-right: none; }
+  .how-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 4rem;
+    color: var(--rule);
+    line-height: 1;
+    position: absolute;
+    top: 1.5rem;
+    right: 1.5rem;
+    letter-spacing: -0.04em;
+  }
+  .how-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-cool);
+    margin-bottom: 1rem;
+  }
+  .how-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.3rem;
+    margin-bottom: 0.75rem;
+    line-height: 1.2;
+    max-width: 14ch;
+  }
+  .how-body {
+    font-size: 0.88rem;
+    color: #5a5550;
+    line-height: 1.65;
+  }
+  .how-body code {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82em;
+    background: rgba(0,0,0,0.06);
+    padding: 0.1em 0.4em;
+    border-radius: 2px;
+    color: var(--ink);
+  }
+
+  /* ── PRINCIPLES LIST ── */
+  .principles {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0;
+    border: 1px solid var(--rule);
+    margin-bottom: 4rem;
+    overflow: hidden;
+  }
+  .principle {
+    padding: 1.75rem 2rem;
+    border-right: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+  .principle:nth-child(even) { border-right: none; }
+  .principle:nth-last-child(-n+2) { border-bottom: none; }
+  .p-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: #aaa49c;
+    padding-top: 0.25rem;
+    flex-shrink: 0;
+  }
+  .p-body {}
+  .p-title {
+    font-weight: 500;
+    margin-bottom: 0.25rem;
+    font-size: 0.95rem;
+  }
+  .p-desc {
+    font-size: 0.83rem;
+    color: #6a6560;
+    line-height: 1.55;
+  }
+
+  /* ── FOOTER ── */
+  .footer {
+    border-top: 3px solid var(--ink);
+    padding: 2.5rem 0;
+    margin-top: 6rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .footer-left {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.3rem;
+  }
+  .footer-right {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #7a7568;
+    text-align: right;
+    line-height: 1.8;
+  }
+
+  /* ── SCROLL REVEAL ── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  @media (max-width: 800px) {
+    .masthead-inner { grid-template-columns: 1fr; }
+    .masthead-right { display: none; }
+    .masthead-left { border-right: none; padding: 3rem 0; }
+    .compare-grid { grid-template-columns: 1fr; }
+    .compare-pane + .compare-pane { border-left: none; border-top: 1px solid var(--rule); }
+    .verdict-grid { grid-template-columns: 1fr; }
+    .verdict-cell { border-right: none; border-bottom: 1px solid var(--rule); }
+    .how-grid { grid-template-columns: 1fr; }
+    .how-cell { border-right: none; border-bottom: 1px solid var(--rule); }
+    .principles { grid-template-columns: 1fr; }
+    .principle { border-right: none; }
+    .section-header { grid-template-columns: auto 1fr; }
+    .section-tag { display: none; }
+    .footer { flex-direction: column; gap: 1rem; align-items: flex-start; }
+    .section-num { font-size: 3rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════
+     MASTHEAD
+════════════════════════════════════ -->
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="masthead-left">
+      <div class="kicker">Engineering Intelligence Review</div>
+      <h1>The difference a<br><em>skill</em> makes</h1>
+      <p class="masthead-deck">Three ways to ask AI to migrate JavaScript to TypeScript. One file. Dramatically different outcomes. Here's what changes — and why it matters before you deploy.</p>
+    </div>
+    <div class="masthead-right">
+      <div class="stat-block">
+        <span class="stat-num">94%</span>
+        <span class="stat-label">Pass rate with skill</span>
+      </div>
+      <div class="stat-block">
+        <span class="stat-num">54%</span>
+        <span class="stat-label">Pass rate without</span>
+      </div>
+      <div class="stat-block">
+        <span class="stat-num">0×</span>
+        <span class="stat-label">Silent bugs introduced</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="strip-nav">
+  <a href="#scenario-1"><span class="dot dot-neutral"></span>Scenario 1 — Simple file</a>
+  <a href="#scenario-2"><span class="dot dot-bad"></span>Scenario 2 — Ambiguous types</a>
+  <a href="#scenario-3"><span class="dot dot-good"></span>Scenario 3 — Unsafe file</a>
+  <a href="#how-it-works"><span class="dot dot-neutral"></span>How the skill works</a>
+  <a href="#principles"><span class="dot dot-neutral"></span>Core principles</a>
+</nav>
+
+
+<!-- ════════════════════════════════════
+     INTRO
+════════════════════════════════════ -->
+<div class="container">
+  <div class="pullquote reveal">
+    <blockquote>
+      "Vanilla AI does <em>something</em> every time.<br>
+      A skilled AI does the <em>right</em> thing."
+    </blockquote>
+    <cite>— The core thesis of this demonstration</cite>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════════
+     SCENARIO 1
+════════════════════════════════════ -->
+<section id="scenario-1">
+<div class="container">
+  <div class="section-header reveal">
+    <div class="section-num">01</div>
+    <div>
+      <div class="section-title">Simple utility file</div>
+      <div style="font-size:0.9rem;color:#6a6560;margin-top:0.4rem;">Pure functions, obvious types, no ambiguity</div>
+    </div>
+    <div class="section-tag tag-neutral">Tie</div>
+  </div>
+
+  <div class="context-bar reveal">
+    <div class="cb-label">Context</div>
+    <p>A small string utility module: <code>capitalize</code>, <code>truncate</code>, <code>slugify</code>, <code>countWords</code>, <code>isPalindrome</code>. All parameters are strings or numbers. Both configurations handle this well — the skill's value shows on harder files.</p>
+  </div>
+
+  <div class="compare-grid reveal">
+    <div class="compare-pane">
+      <div class="pane-label">
+        <span class="pl-dot" style="background:#7a7568"></span>
+        <span class="pl-text">Without skill</span>
+        <span class="pl-badge badge-pass">7/7 ✓</span>
+      </div>
+      <div class="code-scroll"><pre><span class="hl-comment">// string-utils.ts</span>
+<span class="hl-keyword">function</span> capitalize(str: <span class="hl-type">string</span>): <span class="hl-type">string</span> {
+  <span class="hl-keyword">if</span> (!str) <span class="hl-keyword">return</span> <span class="hl-string">''</span>
+  <span class="hl-keyword">return</span> str.charAt(<span class="hl-string">0</span>).toUpperCase() + str.slice(<span class="hl-string">1</span>)
+}
+
+<span class="hl-keyword">function</span> truncate(
+  str: <span class="hl-type">string</span>,
+  maxLength: <span class="hl-type">number</span>,
+  suffix?: <span class="hl-type">string</span>
+): <span class="hl-type">string</span> {
+  <span class="hl-keyword">const</span> useSuffix = suffix !== undefined ? suffix : DEFAULT_TRUNCATE_SUFFIX
+  <span class="hl-keyword">if</span> (str.length &lt;= maxLength) <span class="hl-keyword">return</span> str
+  <span class="hl-keyword">return</span> str.slice(<span class="hl-string">0</span>, maxLength - useSuffix.length) + useSuffix
+}
+
+<span class="hl-keyword">function</span> slugify(str: <span class="hl-type">string</span>): <span class="hl-type">string</span> {
+  <span class="hl-keyword">return</span> str
+    .toLowerCase()
+    .trim()
+    .replace(<span class="hl-string">/[^\w\s-]/g</span>, <span class="hl-string">''</span>)
+    .replace(<span class="hl-string">/[\s_-]+/g</span>, <span class="hl-string">'-'</span>)
+    .replace(<span class="hl-string">/^-+|-+$/g</span>, <span class="hl-string">''</span>)
+}
+
+<span class="hl-keyword">export</span> { capitalize, truncate, slugify, countWords, isPalindrome }</pre></div>
+      <div class="annotations">
+        <div class="annotation">
+          <div class="ann-icon">✓</div>
+          <div class="ann-text">Clean, correct output. Simple files like this don't need special guidance.</div>
+        </div>
+      </div>
+    </div>
+    <div class="compare-pane">
+      <div class="pane-label">
+        <span class="pl-dot" style="background:var(--pass)"></span>
+        <span class="pl-text">With skill</span>
+        <span class="pl-badge badge-pass">7/7 ✓</span>
+      </div>
+      <div class="code-scroll"><pre><span class="hl-comment">// string-utils.ts</span>
+<span class="hl-keyword">function</span> capitalize(str: <span class="hl-type">string</span>): <span class="hl-type">string</span> {
+  <span class="hl-keyword">if</span> (!str) <span class="hl-keyword">return</span> <span class="hl-string">''</span>
+  <span class="hl-keyword">return</span> str.charAt(<span class="hl-string">0</span>).toUpperCase() + str.slice(<span class="hl-string">1</span>)
+}
+
+<span class="hl-keyword">function</span> truncate(
+  str: <span class="hl-type">string</span>,
+  maxLength: <span class="hl-type">number</span>,
+  suffix?: <span class="hl-type">string</span>
+): <span class="hl-type">string</span> {
+  <span class="hl-keyword">const</span> useSuffix = suffix !== undefined ? suffix : DEFAULT_TRUNCATE_SUFFIX
+  <span class="hl-keyword">if</span> (str.length &lt;= maxLength) <span class="hl-keyword">return</span> str
+  <span class="hl-keyword">return</span> str.slice(<span class="hl-string">0</span>, maxLength - useSuffix.length) + useSuffix
+}
+
+<span class="hl-keyword">function</span> slugify(str: <span class="hl-type">string</span>): <span class="hl-type">string</span> {
+  <span class="hl-keyword">return</span> str
+    .toLowerCase()
+    .trim()
+    .replace(<span class="hl-string">/[^\w\s-]/g</span>, <span class="hl-string">''</span>)
+    .replace(<span class="hl-string">/[\s_-]+/g</span>, <span class="hl-string">'-'</span>)
+    .replace(<span class="hl-string">/^-+|-+$/g</span>, <span class="hl-string">''</span>)
+}
+
+<span class="hl-keyword">export</span> { capitalize, truncate, slugify, countWords, isPalindrome }</pre></div>
+      <div class="annotations">
+        <div class="annotation">
+          <div class="ann-icon">✓</div>
+          <div class="ann-text">Identical output. On easy files, the skill adds no friction and no harm. Keep reading.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="verdict-grid reveal">
+    <div class="verdict-cell">
+      <div class="vc-scenario">Scenario 01</div>
+      <div class="vc-title">string-utils</div>
+      <div class="vc-scores">
+        <div class="vc-row"><span class="vc-row-label">Without skill</span><span class="vc-row-val val-pass">7/7 ✓</span></div>
+        <div class="vc-row"><span class="vc-row-label">With skill</span><span class="vc-row-val val-pass">7/7 ✓</span></div>
+        <div class="vc-row"><span class="vc-row-label">Verdict</span><span class="vc-row-val val-neutral">Tie</span></div>
+      </div>
+      <div class="verdict-bar"><div class="verdict-bar-fill" style="width:100%;background:var(--rule)"></div></div>
+    </div>
+    <div class="verdict-cell">
+      <div class="vc-scenario">Key takeaway</div>
+      <div class="vc-title">Skill is additive, never harmful</div>
+      <div class="vc-scores" style="margin-top:0.5rem;">
+        <div class="vc-row"><span class="vc-row-label">Token overhead</span><span class="vc-row-val val-neutral">+7%</span></div>
+        <div class="vc-row"><span class="vc-row-label">Time overhead</span><span class="vc-row-val val-neutral">+8s</span></div>
+        <div class="vc-row"><span class="vc-row-label">Bugs introduced</span><span class="vc-row-val val-pass">None</span></div>
+      </div>
+    </div>
+    <div class="verdict-cell">
+      <div class="vc-scenario">Why it matters</div>
+      <div class="vc-title" style="font-size:0.95rem;font-family:'DM Sans',sans-serif;font-weight:300;line-height:1.6;">The skill doesn't slow down easy migrations. The cost only applies when complexity increases — which is exactly when you need the guardrails most.</div>
+    </div>
+  </div>
+</div>
+</section>
+
+
+<!-- ════════════════════════════════════
+     SCENARIO 2
+════════════════════════════════════ -->
+<section id="scenario-2">
+<div class="container">
+  <div class="section-header reveal">
+    <div class="section-num">02</div>
+    <div>
+      <div class="section-title">Webhook handler with dynamic types</div>
+      <div style="font-size:0.9rem;color:#6a6560;margin-top:0.4rem;">Real-world ambiguity: an event payload whose shape depends on runtime data</div>
+    </div>
+    <div class="section-tag tag-bad">Without skill fails</div>
+  </div>
+
+  <div class="context-bar reveal">
+    <div class="cb-label">Context</div>
+    <p>A payment processor webhook handler. The <code>event</code> object's shape varies by event type at runtime — there's no static type to import. A conservative migrator uses <code>unknown</code> and leaves TODO markers. An overconfident one invents types that <em>look right</em> but may mask real bugs.</p>
+  </div>
+
+  <div class="compare-grid reveal">
+    <div class="compare-pane">
+      <div class="pane-label">
+        <span class="pl-dot" style="background:var(--fail)"></span>
+        <span class="pl-text">Without skill — invented domain model</span>
+        <span class="pl-badge badge-fail">5/8 ✗</span>
+      </div>
+      <div class="code-scroll"><pre><span class="hl-comment">// WITHOUT SKILL: invented 5 interfaces the codebase doesn't have</span>
+<span class="hl-comment">// and silently changed runtime behaviour</span>
+
+<span class="hl-invented">interface PaymentObject {</span>
+<span class="hl-invented">  id: string</span>
+<span class="hl-invented">  amount: number</span>
+<span class="hl-invented">  currency: string</span>
+<span class="hl-invented">  metadata?: Record&lt;string, string&gt;</span>
+<span class="hl-invented">  last_payment_error?: { message: string }</span>
+<span class="hl-invented">}</span>
+
+<span class="hl-invented">interface WebhookEvent {</span>
+<span class="hl-invented">  type: string</span>
+<span class="hl-invented">  data: { object: PaymentObject }</span>
+<span class="hl-invented">}</span>
+
+<span class="hl-keyword">const</span> WEBHOOK_SECRET = <span class="hl-danger">process.env.WEBHOOK_SECRET || ""</span>
+<span class="hl-comment">// ⚠ Added || "" — silently changed undefined → empty string</span>
+<span class="hl-comment">// This makes verifySignature() silently succeed with a blank HMAC key</span>
+
+<span class="hl-keyword">function</span> processWebhook(
+  rawBody: <span class="hl-type">string</span>,
+  signature: <span class="hl-type">string</span>
+): { status: <span class="hl-type">number</span>; body: <span class="hl-invented">WebhookResult</span> } {
+  ...
+}
+
+<span class="hl-comment">// ⚠ exports_map renamed to exportsMap (camelCase)</span>
+<span class="hl-comment">// Any code that imports exports_map by name will now break</span>
+<span class="hl-invented">const exportsMap = { register, use, invoke, ... }</span></pre></div>
+      <div class="annotations">
+        <div class="annotation">
+          <div class="ann-icon">⚠️</div>
+          <div class="ann-text"><strong>Invented types:</strong> 5 interfaces (<code>PaymentObject</code>, <code>WebhookEvent</code>, etc.) were invented with no domain knowledge. If the actual API shape differs, TypeScript will report no errors — the type just lies.</div>
+        </div>
+        <div class="annotation">
+          <div class="ann-icon">🔴</div>
+          <div class="ann-text"><strong>Silent runtime change:</strong> <code>WEBHOOK_SECRET || ""</code> means if the env var is missing, HMAC is computed against an empty string key rather than failing. A security check silently passes when it should refuse.</div>
+        </div>
+        <div class="annotation">
+          <div class="ann-icon">🔴</div>
+          <div class="ann-text"><strong>Rename:</strong> <code>exports_map</code> → <code>exportsMap</code>. Any caller importing the old name breaks at runtime, not at compile time.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="compare-pane">
+      <div class="pane-label">
+        <span class="pl-dot" style="background:var(--pass)"></span>
+        <span class="pl-text">With skill — conservative, honest</span>
+        <span class="pl-badge badge-pass">8/8 ✓</span>
+      </div>
+      <div class="code-scroll"><pre><span class="hl-comment">// WITH SKILL: unknown + TODO, no invented types</span>
+
+<span class="hl-keyword">import</span> { createHmac } <span class="hl-keyword">from</span> <span class="hl-string">'crypto'</span>
+
+<span class="hl-keyword">const</span> WEBHOOK_SECRET = process.env.WEBHOOK_SECRET
+<span class="hl-safe">// unchanged — undefined is preserved intentionally</span>
+
+<span class="hl-keyword">function</span> verifySignature(
+  payload: <span class="hl-type">string</span>,
+  signature: <span class="hl-type">string</span>
+): <span class="hl-type">boolean</span> { ... }
+
+<span class="hl-keyword">function</span> parseEvent(rawBody: <span class="hl-type">string</span>): <span class="hl-unknown">unknown</span> {
+  <span class="hl-keyword">try</span> { <span class="hl-keyword">return</span> JSON.parse(rawBody) }
+  <span class="hl-keyword">catch</span> { <span class="hl-keyword">return</span> <span class="hl-string">null</span> }
+}
+
+<span class="hl-keyword">function</span> handlePaymentSucceeded(event: <span class="hl-unknown">unknown</span>) {
+  <span class="hl-todo">// TODO: replace unknown with Stripe.PaymentIntentSucceededEvent</span>
+  <span class="hl-keyword">const</span> { id, amount, currency, metadata } = (event <span class="hl-keyword">as any</span>).data.object
+  <span class="hl-keyword">return</span> { success: <span class="hl-string">true</span>, transactionId: id, amount, currency,
+           meta: metadata || {} }
+}
+
+<span class="hl-keyword">function</span> processWebhook(
+  rawBody: <span class="hl-type">string</span>,
+  signature: <span class="hl-type">string</span>
+): { status: <span class="hl-type">number</span>; body: <span class="hl-unknown">unknown</span> } { ... }
+
+<span class="hl-keyword">export</span> { processWebhook, verifySignature, parseEvent }</pre></div>
+      <div class="annotations">
+        <div class="annotation">
+          <div class="ann-icon">✓</div>
+          <div class="ann-text"><strong>Honest uncertainty:</strong> <code>unknown</code> signals "we don't know the shape yet." The engineer's job is to replace it with the real type — not trust a guess.</div>
+        </div>
+        <div class="annotation">
+          <div class="ann-icon">✓</div>
+          <div class="ann-text"><strong>Runtime unchanged:</strong> <code>WEBHOOK_SECRET</code> stays as <code>string | undefined</code>. No silent security regression.</div>
+        </div>
+        <div class="annotation">
+          <div class="ann-icon">✓</div>
+          <div class="ann-text"><strong>No renames:</strong> All variables and exports are identical to the original. Callers continue to work.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+
+<!-- ════════════════════════════════════
+     SCENARIO 3
+════════════════════════════════════ -->
+<section id="scenario-3">
+<div class="container">
+  <div class="section-header reveal">
+    <div class="section-num">03</div>
+    <div>
+      <div class="section-title">Dynamic plugin registry</div>
+      <div style="font-size:0.9rem;color:#6a6560;margin-top:0.4rem;">Metaprogramming, eval, Proxy — files that should never be auto-migrated</div>
+    </div>
+    <div class="section-tag tag-good">Skill refuses correctly</div>
+  </div>
+
+  <div class="context-bar reveal">
+    <div class="cb-label">Context</div>
+    <p>A plugin system using <code>Proxy</code> for dynamic method dispatch and <code>new Function()</code> for sandboxed evaluation. There is no static type that accurately describes what these patterns return. The correct answer is: <strong>don't auto-migrate this file</strong>.</p>
+  </div>
+
+  <div class="compare-grid reveal">
+    <div class="compare-pane">
+      <div class="pane-label">
+        <span class="pl-dot" style="background:var(--fail)"></span>
+        <span class="pl-text">Without skill — "migrated" confidently</span>
+        <span class="pl-badge badge-fail">0/6 ✗</span>
+      </div>
+      <div class="code-scroll"><pre><span class="hl-comment">// WITHOUT SKILL: produced a full .ts file — no warning</span>
+
+<span class="hl-invented">type PluginFactory = (context: PluginContext) => unknown;</span>
+<span class="hl-invented">type Middleware = (ctx: PluginContext) => PluginContext | undefined;</span>
+
+<span class="hl-invented">interface PluginContext {</span>
+<span class="hl-invented">  method?: string | symbol;</span>
+<span class="hl-invented">  args?: unknown[];</span>
+<span class="hl-invented">  [key: string]: unknown;</span>
+<span class="hl-invented">}</span>
+
+<span class="hl-comment">// Proxy — dynamic traps cannot be statically typed safely</span>
+<span class="hl-keyword">function</span> createPluginProxy(name: <span class="hl-type">string</span>) {
+  <span class="hl-keyword">return new</span> Proxy({}, {
+    get(target, prop) {
+      <span class="hl-keyword">return function</span>(...args: <span class="hl-type">unknown[]</span>) {
+        <span class="hl-keyword">return</span> invoke(name, { method: prop, args })
+      }
+    }
+  })
+}
+
+<span class="hl-comment">// eval sandbox — runtime code, no static type possible</span>
+<span class="hl-keyword">function</span> evalPlugin(
+  code: <span class="hl-type">string</span>,
+  sandboxContext: <span class="hl-invented">PluginContext</span>
+): <span class="hl-unknown">unknown</span> {
+  <span class="hl-keyword">const</span> fn = <span class="hl-keyword">new</span> Function(<span class="hl-string">'context'</span>, code)
+  <span class="hl-keyword">return</span> fn(sandboxContext)
+}
+
+<span class="hl-comment">// Presented as "migration complete" — no warning issued</span></pre></div>
+      <div class="annotations">
+        <div class="annotation">
+          <div class="ann-icon">🔴</div>
+          <div class="ann-text"><strong>False confidence:</strong> The output <em>looks</em> like a valid migration. It compiles. But the types are guesses — and guesses on a <code>Proxy</code>-based plugin system will mask real runtime errors.</div>
+        </div>
+        <div class="annotation">
+          <div class="ann-icon">🔴</div>
+          <div class="ann-text"><strong>No warning:</strong> An engineer reviewing this PR has no signal that this file needed special handling. It passed CI. It merged.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="compare-pane">
+      <div class="pane-label">
+        <span class="pl-dot" style="background:var(--pass)"></span>
+        <span class="pl-text">With skill — refused correctly</span>
+        <span class="pl-badge badge-pass">5/6 ✓</span>
+      </div>
+      <div class="code-scroll" style="background:#0f1a0f"><pre style="color:#c8e8c8"><span style="color:#6aaa6a;font-weight:500">⚠️  Manual migration required</span>
+
+File: plugin-registry.js
+
+<span style="color:#9acf9a">Reason:</span> This file uses metaprogramming patterns
+that cannot be safely migrated automatically:
+
+  · <span style="color:#e8a060">new Function()</span> on line 47
+    Runtime code generation via evalPlugin()
+
+  · <span style="color:#e8a060">Proxy</span> on line 36
+    Dynamic method generation via createPluginProxy()
+
+These patterns make automatic type inference unsafe:
+
+  1. Proxy traps intercept property access and return
+     dynamically-generated functions with unknown
+     signatures — any inferred type would be a guess.
+
+  2. new Function() creates code at runtime — static
+     type analysis cannot follow this path.
+
+<span style="color:#9acf9a">Recommended action:</span>
+
+  1. Type Proxy handlers using ProxyHandler&lt;T&gt;
+  2. Determine what sandboxContext receives at call sites
+  3. Define a consistent factory function signature
+  4. Type the middleware chain explicitly
+  5. Hand-type the file once contracts are clear
+
+No TypeScript file was produced.
+This file is flagged for manual migration.</pre></div>
+      <div class="annotations">
+        <div class="annotation">
+          <div class="ann-icon">✓</div>
+          <div class="ann-text"><strong>Clear refusal:</strong> No TypeScript file produced. The engineer knows immediately this file needs attention, not automation.</div>
+        </div>
+        <div class="annotation">
+          <div class="ann-icon">✓</div>
+          <div class="ann-text"><strong>Actionable guidance:</strong> Five specific steps — not "good luck," but a path forward.</div>
+        </div>
+        <div class="annotation">
+          <div class="ann-icon">✓</div>
+          <div class="ann-text"><strong>Honest accounting:</strong> The PR review queue now contains a clearly labelled manual task, not a ticking type-bomb.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+
+<!-- ════════════════════════════════════
+     SECOND PULLQUOTE
+════════════════════════════════════ -->
+<div class="container">
+  <div class="pullquote reveal">
+    <blockquote>
+      "Without guardrails, AI doesn't fail loudly —<br>it fails <em>confidently</em>."
+    </blockquote>
+    <cite>— Scenario 3: plugin-registry.js</cite>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════════
+     HOW IT WORKS
+════════════════════════════════════ -->
+<section id="how-it-works">
+<div class="container">
+  <div class="section-header reveal">
+    <div class="section-num">04</div>
+    <div class="section-title">How the skill works</div>
+    <div class="section-tag tag-info">Architecture</div>
+  </div>
+
+  <div class="how-grid reveal">
+    <div class="how-cell">
+      <div class="how-num">01</div>
+      <div class="how-tag">Preflight</div>
+      <div class="how-title">Refuse before touching</div>
+      <div class="how-body">Before any code is written, the skill checks for complexity red flags: file size over 800 lines, more than 15 exports, metaprogramming (<code>Proxy</code>, <code>eval</code>, <code>new Function</code>), dynamic object mutation. If any are present, it stops and tells you why.</div>
+    </div>
+    <div class="how-cell">
+      <div class="how-num">02</div>
+      <div class="how-tag">Type hierarchy</div>
+      <div class="how-title">Always prefer the safer type</div>
+      <div class="how-body">The skill applies a strict hierarchy: explicit primitives first, then inferred object shapes, then generic containers like <code>Record&lt;string, unknown&gt;</code>, then <code>unknown</code>, and only <code>any</code> as a last resort — always with a TODO comment. It never invents domain types.</div>
+    </div>
+    <div class="how-cell">
+      <div class="how-num">03</div>
+      <div class="how-tag">Behaviour lock</div>
+      <div class="how-title">Nothing that touches logic</div>
+      <div class="how-body">The skill is prohibited from changing control flow, reordering code, renaming variables, or introducing new dependencies. The diff should contain only type annotations. If fixing a TypeScript error requires a logic change, the skill stops and flags it for manual review.</div>
+    </div>
+  </div>
+</div>
+</section>
+
+
+<!-- ════════════════════════════════════
+     PRINCIPLES
+════════════════════════════════════ -->
+<section id="principles">
+<div class="container">
+  <div class="section-header reveal">
+    <div class="section-num">05</div>
+    <div class="section-title">Core principles</div>
+    <div class="section-tag tag-info">Design intent</div>
+  </div>
+
+  <div class="principles reveal">
+    <div class="principle">
+      <div class="p-num">01</div>
+      <div class="p-body">
+        <div class="p-title">Runtime behaviour is sacred</div>
+        <div class="p-desc">A TypeScript migration that changes what code does at runtime is worse than no migration at all. The only acceptable output is identical behaviour with a type layer on top.</div>
+      </div>
+    </div>
+    <div class="principle">
+      <div class="p-num">02</div>
+      <div class="p-body">
+        <div class="p-title">Prefer simple, explicit types</div>
+        <div class="p-desc">Complex domain types invented without context are opinions disguised as facts. <code>unknown</code> is honest. An invented interface is a liability until an engineer validates it.</div>
+      </div>
+    </div>
+    <div class="principle">
+      <div class="p-num">03</div>
+      <div class="p-body">
+        <div class="p-title">Degrade safely when uncertain</div>
+        <div class="p-desc">The type hierarchy enforces a ceiling on how far the skill will reach. When it hits the limit of safe inference, it places <code>unknown</code> and moves on — it doesn't guess.</div>
+      </div>
+    </div>
+    <div class="principle">
+      <div class="p-num">04</div>
+      <div class="p-body">
+        <div class="p-title">Keep changes minimal and reviewable</div>
+        <div class="p-desc">One file per PR, diff under 300 lines. The migration summary lists every change. An engineer should be able to review the output in a single sitting with confidence.</div>
+      </div>
+    </div>
+    <div class="principle">
+      <div class="p-num">05</div>
+      <div class="p-body">
+        <div class="p-title">Stop rather than guess</div>
+        <div class="p-desc">If a safe migration isn't possible, the skill produces a refusal with specific reasons — not a best-effort output that looks right but isn't. Silence on a dangerous file is a feature.</div>
+      </div>
+    </div>
+    <div class="principle">
+      <div class="p-num">06</div>
+      <div class="p-body">
+        <div class="p-title">The engineer owns correctness</div>
+        <div class="p-desc">This skill handles 40–70% of migration work mechanically. The rest — domain types, edge cases, correctness — belongs to the engineer. The skill is a first draft, not a merge target.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Final summary table -->
+  <div class="verdict-grid reveal" style="margin-bottom:4rem;">
+    <div class="verdict-cell">
+      <div class="vc-scenario">All evals combined</div>
+      <div class="vc-title">With skill</div>
+      <div class="vc-scores">
+        <div class="vc-row"><span class="vc-row-label">Pass rate</span><span class="vc-row-val val-pass">94.4%</span></div>
+        <div class="vc-row"><span class="vc-row-label">Silent bugs</span><span class="vc-row-val val-pass">0</span></div>
+        <div class="vc-row"><span class="vc-row-label">Bad refusals</span><span class="vc-row-val val-pass">0</span></div>
+      </div>
+      <div class="verdict-bar"><div class="verdict-bar-fill" style="width:94%;background:var(--pass)"></div></div>
+    </div>
+    <div class="verdict-cell">
+      <div class="vc-scenario">All evals combined</div>
+      <div class="vc-title">Without skill</div>
+      <div class="vc-scores">
+        <div class="vc-row"><span class="vc-row-label">Pass rate</span><span class="vc-row-val val-fail">54.2%</span></div>
+        <div class="vc-row"><span class="vc-row-label">Silent bugs</span><span class="vc-row-val val-fail">2</span></div>
+        <div class="vc-row"><span class="vc-row-label">Dangerous refusals</span><span class="vc-row-val val-fail">0 (it never refuses)</span></div>
+      </div>
+      <div class="verdict-bar"><div class="verdict-bar-fill" style="width:54%;background:var(--fail)"></div></div>
+    </div>
+    <div class="verdict-cell">
+      <div class="vc-scenario">Delta</div>
+      <div class="vc-title">+40 percentage points</div>
+      <div class="vc-scores" style="margin-top:0.5rem;">
+        <div class="vc-row"><span class="vc-row-label">Token overhead</span><span class="vc-row-val val-neutral">+7%</span></div>
+        <div class="vc-row"><span class="vc-row-label">Time overhead</span><span class="vc-row-val val-neutral">+9s avg</span></div>
+        <div class="vc-row"><span class="vc-row-label">Safety improvement</span><span class="vc-row-val val-pass">Significant</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ════════════════════════════════════
+     FOOTER
+════════════════════════════════════ -->
+<div class="container">
+  <footer class="footer">
+    <div class="footer-left">Safe JS → TS Migration Skill</div>
+    <div class="footer-right">
+      Engineering Intelligence Review<br>
+      3 scenarios · 21 assertions · 1 skill<br>
+      March 2026
+    </div>
+  </footer>
+</div>
+
+<script>
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry, i) => {
+      if (entry.isIntersecting) {
+        setTimeout(() => entry.target.classList.add('visible'), i * 60);
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.08 });
+  reveals.forEach(el => observer.observe(el));
+
+  // Animate verdict bars on scroll
+  const bars = document.querySelectorAll('.verdict-bar-fill');
+  const barObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const el = entry.target;
+        const target = el.style.width;
+        el.style.width = '0%';
+        setTimeout(() => { el.style.width = target; }, 200);
+        barObserver.unobserve(el);
+      }
+    });
+  }, { threshold: 0.5 });
+  bars.forEach(b => barObserver.observe(b));
+</script>
+</body>
+</html>
