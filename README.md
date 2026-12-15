@@ -1,6 +1,6 @@
 # skills
 
-Compare JavaScript-to-TypeScript migrations made with and without the `js-to-ts` skill.
+Compare JavaScript-to-TypeScript migrations made with and without the js-to-ts skill.
 
 ## Review the results
 
