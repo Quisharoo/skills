@@ -19,3 +19,7 @@ The local server can't save comments. Select **Submit All Reviews** and check yo
 ```sh
 node --test
 ```
+
+## license
+
+MIT, see [LICENSE](LICENSE).
